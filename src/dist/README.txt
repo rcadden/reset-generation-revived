@@ -30,6 +30,11 @@ SETTINGS
   See app\revived.ini (resolution, fullscreen, scaling filter).
 
 NOTES
+  * Windows SmartScreen / Defender may flag unsigned builds (sometimes as a
+    generic heuristic like "Wacatac.H!ml" — note "!ml" = Machine Learning, not
+    ".html"). This is a false positive caused by the unsigned launcher and
+    bundled 2008 game DLL; verify the release SHA-256 checksum on GitHub if in
+    doubt.
   * "Quick Match" and "Online" use the Reset Generation Revived server (set server=
     in app\revived.ini). Online play is a work in progress: matchmaking works, but
     matches do not start yet. Play Arcade Mode against the AI meanwhile.

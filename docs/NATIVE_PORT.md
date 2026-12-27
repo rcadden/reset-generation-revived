@@ -144,8 +144,14 @@ chosen functions; `RT_LIVE_TRIGGER=addr:N` logs the N function entries after `ad
 
 ## Known limits
 
-* On 20:9 phones the side bars are narrow, so the d-pad and Action button overlap the edges of
-  the game image (translucent). A layout option (smaller game, wider bars) would help.
+* On 20:9 phones the side bars are narrow, so the d-pad and Action button partially overlap the
+  edges of the game image (translucent). Controls were reduced ~20% (`u = BH / 12.5f`, `sc=3`
+  labels) to trim overlap; a layout option (smaller game, wider bars) would reduce it further.
+* Downloading the APK on a Windows PC in Chrome/Edge can trigger a Microsoft Defender heuristic
+  false positive (`Trojan:Win32/Wacatac.H!ml`, sometimes misread as `wacatac.html`) because the
+  APK archive bundles `assets/game/ResetGeneration-Win32-Web.dll` (a 32-bit Windows PE DLL whose
+  static data/exports/IAT are read by `rt_load_image()`). Future fix: replace the raw PE DLL in
+  APK assets with a plain data-only image (no `MZ`/`PE` header, no `.text` x86 code).
 * Debug-signed APK (`C:\dev\rgbuild\debug.keystore`); a release key is needed for Play.
 
 * The fight-popup position patch (`DllPatcher`) is not in the recompiled build yet; it needs

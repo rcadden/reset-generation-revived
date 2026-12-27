@@ -202,18 +202,18 @@ static struct {
 
 static void layout_controls(void) {
     float side = (float)game_x;               /* width of each side bar */
-    float u = BH / 10.0f;
-    float lx = side > 3 * u ? side / 2 : 2.2f * u, ly = BH * 0.62f;
+    float u = BH / 12.5f;
+    float lx = side > 4.4f * u ? side / 2 : 2.2f * u, ly = BH * 0.64f;
     float d = 1.25f * u, r = 0.85f * u;
     buttons[0] = (button){K_UP, lx, ly - d, r, "up", 0};
     buttons[1] = (button){K_DOWN, lx, ly + d, r, "down", 0};
     buttons[2] = (button){K_LEFT, lx - d, ly, r, "left", 0};
     buttons[3] = (button){K_RIGHT, lx + d, ly, r, "right", 0};
-    float rx = bw - (side > 3 * u ? side / 2 : 2.2f * u);
-    buttons[4] = (button){K_CTRL, rx, ly, 1.5f * u, "action", 0};
-    buttons[5] = (button){K_ENTER, lx, 1.1f * u, 0.7f * u, "select", 0};
-    buttons[6] = (button){K_ESC, rx, 1.1f * u, 0.7f * u, "back", 0};
-    buttons[B_DROP] = (button){K_CTRL, rx, ly - 3.0f * u, 0.95f * u, "drop", 0};
+    float rx = bw - lx;
+    buttons[4] = (button){K_CTRL, rx, ly, 1.35f * u, "action", 0};
+    buttons[5] = (button){K_ENTER, lx, 1.15f * u, 0.7f * u, "select", 0};
+    buttons[6] = (button){K_ESC, rx, 1.15f * u, 0.7f * u, "back", 0};
+    buttons[B_DROP] = (button){K_CTRL, rx, ly - 3.1f * u, 0.95f * u, "drop", 0};
 }
 
 static void drop_release(void) {
@@ -363,13 +363,13 @@ static void build_mask(void) {
         if (i < 4) mask_triangle(b->cx, b->cy, b->r * 0.55f, i, 200);
         else if (i == 4) {
             mask_circle(b->cx, b->cy, b->r * 0.35f, 170, 0);
-            mask_text(b->cx, (int)(b->cy + b->r) + 14, 4, "ROTATE / OK", 230);
+            mask_text(b->cx, (int)(b->cy + b->r) + 10, 3, "ROTATE / OK", 230);
         } else if (i == B_DROP) {
-            mask_text(b->cx, (int)(b->cy + b->r) + 10, 4, "DROP", 230);
+            mask_text(b->cx, (int)(b->cy + b->r) + 8, 3, "DROP", 230);
             /* a down arrow onto a bar: "place" */
             mask_triangle(b->cx, b->cy - b->r * 0.1f, b->r * 0.5f, 1, 200);
             for (int k = -(int)(b->r * 0.45f); k <= (int)(b->r * 0.45f); k++)
-                for (int t = 0; t < 5; t++) cover((int)(b->cx + k), (int)(b->cy + b->r * 0.5f + t), 200);
+                for (int t = 0; t < 4; t++) cover((int)(b->cx + k), (int)(b->cy + b->r * 0.5f + t), 200);
         } else {
             /* select: horizontal bar; back: "x" */
             for (int k = -(int)(b->r * 0.4f); k <= (int)(b->r * 0.4f); k++)
