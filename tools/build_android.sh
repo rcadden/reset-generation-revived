@@ -63,9 +63,10 @@ mkdir -p "$CLS"
 "$JDK/bin/javac" -nowarn --release 17 -cp "$(w $R/game/ResetGeneration.jar)" -d "$(w $CLS)" \
   "$(w $R/src/java/rg/PatchTool.java)" "$(w $R/src/java/rg/PakPatcher.java)" "$(w $R/src/java/rg/DllPatcher.java)"
 "$JDK/bin/java" -cp "$(w $CLS);$(w $R/game/ResetGeneration.jar)" rg.PatchTool "$(w $A)" 640 360
-# the recompiled engine is built from the original DLL (its data and imports are used at run time)
-mv -f "$A/ResetGeneration-Win32-Web.dll.orig" "$A/ResetGeneration-Win32-Web.dll"
-rm -f "$A"/*.orig "$A"/*.revived
+# the recompiled engine only needs static data/jump tables/exports/imports, never x86 code:
+# pack a stripped non-PE image (engine.img) and omit the Windows PE DLL from the APK.
+py -I "$R/tools/pack_engine_img.py" "$A/ResetGeneration-Win32-Web.dll.orig" "$R/decompiled/native/pcode.txt" "$A/engine.img"
+rm -f "$A/ResetGeneration-Win32-Web.dll" "$A"/*.orig "$A"/*.revived
 
 # 4. package
 M=$OUT/AndroidManifest.xml

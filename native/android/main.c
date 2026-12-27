@@ -102,6 +102,9 @@ static int install_data(AAssetManager *am, const char *dir, const char *stamp_wa
         n++;
     }
     AAssetDir_close(ad);
+    /* clean up legacy PE DLL from pre-1.1.3 installs */
+    snprintf(path, sizeof path, "%s/ResetGeneration-Win32-Web.dll", dir);
+    unlink(path);
     host_log("installed %d data files into %s", n, dir);
     snprintf(path, sizeof path, "%s/.installed", dir);
     f = fopen(path, "w");
@@ -675,9 +678,9 @@ void android_main(struct android_app *app) {
         if (!booted && window) {
             if (!install_data(app->activity->assetManager, data_dir, RG_DATA_STAMP)) host_fatal("game data missing from APK");
             read_config();
-            char dll[600];
-            snprintf(dll, sizeof dll, "%s/ResetGeneration-Win32-Web.dll", data_dir);
-            if (!rg_init(dll, data_dir, GW, GH, "en")) host_fatal("engine failed to start");
+            char img[600];
+            snprintf(img, sizeof img, "%s/engine.img", data_dir);
+            if (!rg_init(img, data_dir, GW, GH, "en")) host_fatal("engine failed to start");
             booted = 1;
             if (focused) { audio_start(); set_paused(0); }
         }

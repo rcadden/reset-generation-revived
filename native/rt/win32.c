@@ -554,6 +554,65 @@ static void setup_teb(void) {
     RF32(RF_FS_BASE) = TEB_ADDR;
 }
 
+static int load_rgim(rt_image *img, const uint8_t *d, size_t n) {
+#define RU16(o) ((uint32_t)d[o] | (uint32_t)d[(o) + 1] << 8)
+#define RU32(o) (RU16(o) | RU16((o) + 2) << 16)
+    if (n < 32 || RU32(4) != 1) { host_log("rgim: bad header"); return 0; }
+    uint32_t base = RU32(8), size = RU32(12), entry = RU32(16);
+    uint32_t nchunks = RU32(20), nexp = RU32(24), nimp = RU32(28);
+    size_t pos = 32;
+    img->base = base;
+    img->entry = entry;
+    rt_mem_commit(STACK_BASE, STACK_SIZE);
+    rt_mem_commit(HEAP_BASE, HEAP_SIZE);
+    rt_mem_commit(VIRT_BASE, VIRT_SIZE);
+    rt_mem_commit(base, size);
+    for (uint32_t i = 0; i < nchunks; i++) {
+        if (pos + 8 > n) return 0;
+        uint32_t va = RU32(pos), len = RU32(pos + 4);
+        pos += 8;
+        if (pos + len > n || va < base || (uint64_t)(va - base) + len > size) return 0;
+        memcpy(M + va, d + pos, len);
+        pos += len;
+    }
+    for (uint32_t i = 0; i < nexp; i++) {
+        if (pos + 6 > n) return 0;
+        uint32_t addr = RU32(pos), len = RU16(pos + 4);
+        pos += 6;
+        if (pos + len > n) return 0;
+        if (nexports < 64) {
+            size_t k = len < sizeof exports[0].name - 1 ? len : sizeof exports[0].name - 1;
+            memcpy(exports[nexports].name, d + pos, k);
+            exports[nexports].name[k] = 0;
+            exports[nexports].addr = addr;
+            nexports++;
+        }
+        pos += len;
+    }
+    for (uint32_t i = 0; i < nimp; i++) {
+        if (pos + 6 > n) return 0;
+        uint32_t iat = RU32(pos), len = RU16(pos + 4);
+        pos += 6;
+        if (pos + len > n) return 0;
+        char *name = (char *)malloc(len + 1);
+        if (!name) return 0;
+        memcpy(name, d + pos, len);
+        name[len] = 0;
+        pos += len;
+        rt_stub_fn fn = NULL;
+        for (size_t j = 0; j < sizeof imports / sizeof imports[0]; j++)
+            if (!strcmp(imports[j].name, name)) fn = imports[j].fn;
+        if (!fn) host_log("import %s not implemented (fails if called)", name);
+        ST32(iat, rt_stub_register(name, fn, 0));
+    }
+    setup_teb();
+    cpu.r[ESP] = STACK_BASE + STACK_SIZE - 0x100;
+    RF16(0x10a0) = 0x027f;                        /* x87 control word default */
+    return 1;
+#undef RU16
+#undef RU32
+}
+
 int rt_load_image(rt_image *img, const char *dll_path, const char *dir) {
     game_dir = dir;
     img->dir = dir;
@@ -565,6 +624,11 @@ int rt_load_image(rt_image *img, const char *dll_path, const char *dir) {
     uint8_t *d = (uint8_t *)malloc((size_t)n);
     if (fread(d, 1, (size_t)n, f) != (size_t)n) { fclose(f); free(d); return 0; }
     fclose(f);
+    if (n >= 4 && memcmp(d, "RGIM", 4) == 0) {
+        int ok = load_rgim(img, d, (size_t)n);
+        free(d);
+        return ok;
+    }
 #define U16(o) ((uint32_t)d[o] | (uint32_t)d[(o) + 1] << 8)
 #define U32(o) (U16(o) | U16((o) + 2) << 16)
     uint32_t pe = U32(0x3c), nsec = U16(pe + 6), optsz = U16(pe + 20), opt = pe + 24;
